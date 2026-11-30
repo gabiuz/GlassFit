@@ -452,8 +452,9 @@ describe("QAD-TC82: Customer Visualization 3D Model Material and Finish Synchron
     );
 
     // Verify useLayoutEffect dependency array includes all presentation options
+    // IMP-MS88 added a productFacing argument, so match the call prefix only.
     const renderEffectStart = workspaceSource.indexOf(
-      "mvpRendererRef.current.render(yaw, pitch, isPlanar)",
+      "mvpRendererRef.current.render(yaw, pitch, isPlanar",
     );
     assert.ok(renderEffectStart > 0, "Canvas render effect must be present");
     const renderEffectEnd = workspaceSource.indexOf("outlineControlsStyle", renderEffectStart);

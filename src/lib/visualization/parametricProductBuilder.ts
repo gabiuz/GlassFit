@@ -2854,27 +2854,60 @@ function buildAssembledProduct(
     group.updateMatrixWorld(true);
     group.scale.set(scaleX, scaleY, scaleZ);
 
-    // Maintain 1:1 metric scale on hardware accessories and fixed parts
-    if (!isAssemblyCoords && (scaleX !== 1 || scaleY !== 1 || scaleZ !== 1)) {
+    // Maintain 1:1 metric scale on hardware accessories and fixed parts (QAD-TC93.11).
+    // Assembly-coordinate models keep each fixed part at its exported position, so
+    // the part is counter-scaled in place: it keeps the edge facing its nearest side
+    // jamb (preserving zero-gap stile contact) and stays centered vertically.
+    if (scaleX !== 1 || scaleY !== 1 || scaleZ !== 1) {
+      group.updateMatrixWorld(true);
+      const isScaleExempt = (child: THREE.Object3D) =>
+        Boolean(child.userData?.isLouverAssembly || child.userData?.isOperatorAssembly);
+      const isFixedChild = (child: THREE.Object3D) => Boolean(
+        child.userData?.dimensionBinding === "FIXED" ||
+        child.userData?.isFixedDimension ||
+        child.userData?.isAccessoryReplacement ||
+        (child.userData?.componentId && accessorySlotKeys.has(child.userData.componentId)) ||
+        (child.userData?.componentKey && accessorySlotKeys.has(child.userData.componentKey))
+      );
+
+      let hostCenterX = 0;
+      if (isAssemblyCoords) {
+        const hostBox = new THREE.Box3();
+        group.children.forEach((child) => {
+          if (!isScaleExempt(child) && !isFixedChild(child)) {
+            hostBox.expandByObject(child);
+          }
+        });
+        if (!hostBox.isEmpty()) {
+          hostCenterX = hostBox.getCenter(new THREE.Vector3()).x;
+        }
+      }
+
       group.children.forEach((child) => {
-        if (child.userData?.isLouverAssembly || child.userData?.isOperatorAssembly) {
+        if (isScaleExempt(child) || !isFixedChild(child)) {
           return;
         }
-        const binding = child.userData?.dimensionBinding;
-        const isFixed = Boolean(
-          binding === "FIXED" ||
-          child.userData?.isFixedDimension ||
-          child.userData?.isAccessoryReplacement ||
-          (child.userData?.componentId && accessorySlotKeys.has(child.userData.componentId)) ||
-          (child.userData?.componentKey && accessorySlotKeys.has(child.userData.componentKey))
+
+        const boundsBefore = isAssemblyCoords ? new THREE.Box3().setFromObject(child) : null;
+        child.scale.set(
+          scaleX > 0 ? 1 / scaleX : 1,
+          scaleY > 0 ? 1 / scaleY : 1,
+          scaleZ > 0 ? 1 / scaleZ : 1,
         );
 
-        if (isFixed) {
-          child.scale.set(
-            scaleX > 0 ? 1 / scaleX : 1,
-            scaleY > 0 ? 1 / scaleY : 1,
-            scaleZ > 0 ? 1 / scaleZ : 1,
-          );
+        if (boundsBefore) {
+          child.updateMatrixWorld(true);
+          const boundsAfter = new THREE.Box3().setFromObject(child);
+          const anchorBefore = boundsBefore.getCenter(new THREE.Vector3());
+          const anchorAfter = boundsAfter.getCenter(new THREE.Vector3());
+          if (anchorBefore.x > hostCenterX + 1e-6) {
+            anchorBefore.x = boundsBefore.max.x;
+            anchorAfter.x = boundsAfter.max.x;
+          } else if (anchorBefore.x < hostCenterX - 1e-6) {
+            anchorBefore.x = boundsBefore.min.x;
+            anchorAfter.x = boundsAfter.min.x;
+          }
+          child.position.add(group.worldToLocal(anchorBefore).sub(group.worldToLocal(anchorAfter)));
         }
       });
     }

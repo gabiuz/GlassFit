@@ -301,15 +301,39 @@ export function selectDuplicateProductProposal(
   }
   const param = definition.parameters?.find((p) => p.parameterKey === axis);
   const unit = param?.unit ?? definition.template.measurementUnit;
+  // QAD-TC62: rule thresholds are authored in the split parameter's unit, so
+  // they are converted to millimeters once, together with the opening value.
   const valueMm = toMillimeters(rawVal, unit);
-  const maxPerInstance = Number(rule.actionData.max_per_instance ?? 0);
-  const conditionVal = Number(rule.conditionData.value ?? 0);
-
-  if (valueMm <= conditionVal || valueMm <= maxPerInstance) {
+  const maxPerInstanceMm = toMillimeters(toNumber(rule.actionData.max_per_instance, 0), unit);
+  if (maxPerInstanceMm <= 0) {
     return { proposal: null };
   }
 
-  const count = Math.ceil(valueMm / maxPerInstance);
+  let count: number;
+  if (rule.conditionData.rule_type === "loop") {
+    // One additional whole product per completed loop step past the start value,
+    // matching the step-loop semantics used for component rules above.
+    const stepMm = toMillimeters(toNumber(rule.conditionData.step_value, 0), unit);
+    const startMm = toMillimeters(toNumber(rule.conditionData.start_value, 0), unit);
+    if (stepMm <= 0) {
+      return { proposal: null };
+    }
+    const completedSteps = Math.floor((valueMm - startMm) / stepMm);
+    if (completedSteps <= 0) {
+      return { proposal: null };
+    }
+    count = Math.max(1 + completedSteps, Math.ceil(valueMm / maxPerInstanceMm));
+  } else {
+    const conditionMm = toMillimeters(toNumber(rule.conditionData.value, 0), unit);
+    const thresholdMet = rule.conditionData.operator === ">="
+      ? valueMm >= conditionMm
+      : valueMm > conditionMm;
+    if (!thresholdMet || valueMm <= maxPerInstanceMm) {
+      return { proposal: null };
+    }
+    count = Math.ceil(valueMm / maxPerInstanceMm);
+  }
+
   if (count < 2 || count > 10) {
     return { proposal: null, reason: "Piece count must be between 2 and 10 pieces." };
   }

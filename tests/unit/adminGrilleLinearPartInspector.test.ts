@@ -117,7 +117,8 @@ describe("IMP-MS72: Admin Wizard Center-Grille Part Inspector & Linear Calculati
 
     // Verify non-grille files are NOT misclassified as GRILLE_LINEAR
     const nonGrilleFiles = [
-      { name: "outer_frame.glb", expected: "FIXED" },
+      // IMP-MS80 binds outer perimeter frames to PERIMETER (see perimeterDimensionBinding.test.ts).
+      { name: "outer_frame.glb", expected: "PERIMETER" },
       { name: "side_jamb.glb", expected: "HEIGHT" },
       { name: "bottom_rail.glb", expected: "WIDTH" },
       { name: "clear_glass.glb", expected: "AREA" },
