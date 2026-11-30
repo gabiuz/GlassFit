@@ -616,8 +616,8 @@ describe("IMP-MS69 / QAD-TC84: Customer Workspace Modular Add-on Selection & Quo
     const screenNode = built.group.getObjectByName("Addon_Screen_Assembly") as THREE.Group | undefined;
     assert.ok(screenNode, "Addon_Screen_Assembly must be mounted in the product group");
 
-    // The add-on assembly position.z must be placed forward with at least the 8mm clearance gap (0.008m)
-    assert.ok(screenNode.position.z >= 0.0079, "Add-on Z position must provide at least 8mm clearance");
+    // The add-on assembly position.z must be placed forward with at least the 3mm clearance gap (0.003m)
+    assert.ok(screenNode.position.z >= 0.0029, "Add-on Z position must provide at least 3mm clearance");
 
     // Calculate host bounds excluding the addon assembly in world space
     built.group.updateMatrixWorld(true);
@@ -638,8 +638,8 @@ describe("IMP-MS69 / QAD-TC84: Customer Workspace Modular Add-on Selection & Quo
     // Front clearance verification: minimum Z of the add-on must be in front of host max Z
     const frontGap = addonWorldBox.min.z - hostBox.max.z;
     assert.ok(
-      frontGap >= 0.007 && frontGap <= 0.009,
-      `Add-on must sit strictly in front of host fixture with an 8mm clearance gap (measured ${frontGap.toFixed(4)}m)`,
+      frontGap >= 0.002 && frontGap <= 0.004,
+      `Add-on must sit strictly in front of host fixture with a 3mm clearance gap (measured ${frontGap.toFixed(4)}m)`,
     );
 
     // Alignment verification: center of addon must align with center of host window within 1mm

@@ -1084,15 +1084,18 @@ function buildWindowLikeProduct(
               : "front"
           ));
 
-    const clearanceGapMeters = 0.008;
+    // 3mm architectural mounting clearance, matching the assembly builder (IMP-MS80).
+    // In this procedural window the projecting sill sits at positive Z, so positive Z
+    // is the exterior (Front) face and negative Z is the interior (Back) face.
+    const clearanceGapMeters = 0.003;
 
     if (resolvedMountingSide === "back") {
-      // Rear mount: position behind the back-most surface of host window components
+      // Back (interior) mount: position behind the back-most surface of host window components
       const rearZ = hostBounds.min.z;
       const targetZ = rearZ - addonBounds.max.z - clearanceGapMeters;
       addonGroup.position.set(0, 0, targetZ);
     } else {
-      // Front mount: position on front of product with a clear 8mm clearance gap
+      // Front (exterior) mount: position on the exterior face with the 3mm clearance gap
       const frontZ = hostBounds.max.z;
       const targetZ = frontZ - addonBounds.min.z + clearanceGapMeters;
       addonGroup.position.set(0, 0, targetZ);
