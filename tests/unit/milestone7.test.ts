@@ -8,6 +8,7 @@ import {
   createQuotationPdfDocument,
   formatBookingShareMessage,
 } from "../../src/lib/pricing/quotationPdfGenerator.js";
+import { SILL_OMISSION_NOTICE } from "../../src/lib/pricing/quotationDocument.js";
 
 describe("Milestone 7: Quotation Summary & Consultation PDF Handoff", () => {
   // --------------------------------------------------------------------------
@@ -191,8 +192,9 @@ describe("Milestone 7: Quotation Summary & Consultation PDF Handoff", () => {
       };
 
       const html = generateQuotationPdfHtml(metadata);
-      assert.ok(html.includes("Bottom Sill Omitted"));
-      assert.ok(html.includes("Net material reduction applied"));
+      // IMP-MS85 section 3.4 replaced the earlier "Bottom Sill Omitted" wording
+      // with the shared sill omission audit notice.
+      assert.ok(html.includes(SILL_OMISSION_NOTICE));
     });
   });
 

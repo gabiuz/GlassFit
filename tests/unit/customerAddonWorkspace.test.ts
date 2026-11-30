@@ -616,8 +616,8 @@ describe("IMP-MS69 / QAD-TC84: Customer Workspace Modular Add-on Selection & Quo
     const screenNode = built.group.getObjectByName("Addon_Screen_Assembly") as THREE.Group | undefined;
     assert.ok(screenNode, "Addon_Screen_Assembly must be mounted in the product group");
 
-    // The add-on assembly position.z must be placed forward with at least the 8mm clearance gap (0.008m)
-    assert.ok(screenNode.position.z >= 0.0079, "Add-on Z position must provide at least 8mm clearance");
+    // The add-on assembly position.z must be placed forward with at least the 3mm clearance gap (0.003m)
+    assert.ok(screenNode.position.z >= 0.0029, "Add-on Z position must provide at least 3mm clearance");
 
     // Calculate host bounds excluding the addon assembly in world space
     built.group.updateMatrixWorld(true);
@@ -638,8 +638,8 @@ describe("IMP-MS69 / QAD-TC84: Customer Workspace Modular Add-on Selection & Quo
     // Front clearance verification: minimum Z of the add-on must be in front of host max Z
     const frontGap = addonWorldBox.min.z - hostBox.max.z;
     assert.ok(
-      frontGap >= 0.007 && frontGap <= 0.009,
-      `Add-on must sit strictly in front of host fixture with an 8mm clearance gap (measured ${frontGap.toFixed(4)}m)`,
+      frontGap >= 0.002 && frontGap <= 0.004,
+      `Add-on must sit strictly in front of host fixture with a 3mm clearance gap (measured ${frontGap.toFixed(4)}m)`,
     );
 
     // Alignment verification: center of addon must align with center of host window within 1mm
@@ -879,7 +879,7 @@ describe("IMP-MS69 / QAD-TC84: Customer Workspace Modular Add-on Selection & Quo
   // --------------------------------------------------------------------------
   // QAD-TC84.15: Assembled product add-on positioning and alignment
   // --------------------------------------------------------------------------
-  it("QAD-TC84.15: assembled product (Jalousie/stacked) aligns add-on dimensions and center with 8mm front clearance", () => {
+  it("QAD-TC84.15: assembled product (Jalousie/stacked) aligns add-on dimensions and center with 3mm exterior clearance", () => {
     const assembledDef: ProductStructuralDefinition = {
       product: {
         productId: "prod-jalousie-001",
@@ -943,11 +943,13 @@ describe("IMP-MS69 / QAD-TC84: Customer Workspace Modular Add-on Selection & Quo
     }
     const addonWorldBox = new THREE.Box3().setFromObject(screenNode);
 
-    // Front clearance verification
-    const frontGap = addonWorldBox.min.z - hostBox.max.z;
+    // Front (exterior) clearance verification. IMP-MS80 maps "front" to the
+    // exterior face at negative Z, and the assembled builder uses a 3mm
+    // architectural mounting clearance.
+    const frontGap = hostBox.min.z - addonWorldBox.max.z;
     assert.ok(
-      frontGap >= 0.007 && frontGap <= 0.009,
-      `Add-on must sit strictly in front of assembled host with 8mm gap (measured ${frontGap.toFixed(4)}m)`,
+      frontGap >= 0.002 && frontGap <= 0.004,
+      `Add-on must sit on the exterior face of the assembled host with a 3mm gap (measured ${frontGap.toFixed(4)}m)`,
     );
 
     // Alignment verification
@@ -984,7 +986,7 @@ describe("IMP-MS69 / QAD-TC84: Customer Workspace Modular Add-on Selection & Quo
   // --------------------------------------------------------------------------
   // QAD-TC84.16: Screen mesh retains tight spacing and high visibility during scaling
   // --------------------------------------------------------------------------
-  it("QAD-TC84.16: screen mesh retains tight 2.5mm spacing between wires and high visibility when width and height are scaled", () => {
+  it("QAD-TC84.16: screen mesh retains constant 3.2mm spacing between wires and high visibility when width and height are scaled", () => {
     // 1. Build product at standard 1200mm x 1200mm
     const built1200 = buildParametricProduct(
       mockStructuralDefinition,
@@ -1037,12 +1039,13 @@ describe("IMP-MS69 / QAD-TC84: Customer Workspace Modular Add-on Selection & Quo
     });
     assert.ok(meshMaterial2400, "Screen mesh material must be attached at 2400mm");
 
-    // Tight spacing invariance check: wire pitch in millimeters must remain at 2.5mm
+    // Spacing invariance check: the standard wire pitch is 3.2mm (realistic
+    // architectural spacing) and must not change with product size
     const pitch1200 = (meshMaterial1200 as THREE.MeshStandardMaterial).userData.wirePitchMm;
     const pitch2400 = (meshMaterial2400 as THREE.MeshStandardMaterial).userData.wirePitchMm;
 
-    assert.equal(pitch1200, 2.5, "Wire pitch at 1200mm must be 2.5mm");
-    assert.equal(pitch2400, 2.5, "Wire pitch at 2400mm must remain tightly at 2.5mm");
+    assert.equal(pitch1200, 3.2, "Wire pitch at 1200mm must be 3.2mm");
+    assert.equal(pitch2400, 3.2, "Wire pitch at 2400mm must remain at 3.2mm");
 
     // Number of repeating wires scales proportionally so spacing in space never widens
     const repeatX1200 = (meshMaterial1200 as THREE.MeshStandardMaterial).userData.repeatX;

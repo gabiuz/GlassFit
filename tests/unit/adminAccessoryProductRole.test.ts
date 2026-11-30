@@ -1,6 +1,10 @@
 /**
- * Acceptance Tests: Admin Accessory Product Role, 5-Step Authoring Workflow,
+ * Acceptance Tests: Admin Accessory Product Role, 4-Step Authoring Workflow,
  * and Master Accessory Catalog (IMP-MS74)
+ *
+ * IMP-MS78 reduced the accessory wizard from 5 steps to 4: accessories always
+ * use a Fixed model strategy, so the Visualization (strategy) step is omitted
+ * and Basic Info advances directly to Components.
  *
  * Upstream Specifications: docs/implementation/ms74.md, docs/qad-glassfit.md
  * Traceability Codes: PRD-F1, PRD-F14, PRD-F19, SDD-C1, SDD-C9, DSD-UI10, DSD-UI14,
@@ -30,7 +34,7 @@ import {
 
 import type { AdminProductItem } from "../../src/features/admin/products/productData.js";
 
-describe("IMP-MS74: Admin Accessory Product Role and 5-Step Authoring Workflow", () => {
+describe("IMP-MS74: Admin Accessory Product Role and 4-Step Authoring Workflow", () => {
   const PRODUCT_ID = "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d";
 
   // QAD-TC89.1: Add Accessory button initializes draft with accessory role
@@ -41,7 +45,7 @@ describe("IMP-MS74: Admin Accessory Product Role and 5-Step Authoring Workflow",
 
     // Accessory step progression maps correctly
     const accessorySteps = getStepsForRole("accessory");
-    assert.strictEqual(accessorySteps.length, 5);
+    assert.strictEqual(accessorySteps.length, 4);
     assert.strictEqual(accessorySteps[0].key, "basic");
     assert.strictEqual(accessorySteps[0].label, "Basic Info");
   });
@@ -144,17 +148,16 @@ describe("IMP-MS74: Admin Accessory Product Role and 5-Step Authoring Workflow",
     );
   });
 
-  // QAD-TC89.4: Accessory wizard enforces 5-step workflow
-  it("QAD-TC89.4: Accessory wizard enforces 5-step workflow", () => {
+  // QAD-TC89.4: Accessory wizard enforces 4-step workflow (IMP-MS78)
+  it("QAD-TC89.4: Accessory wizard enforces 4-step workflow", () => {
     const steps = getStepsForProduct(false, true);
-    assert.strictEqual(steps.length, 5, "Accessory wizard must have exactly 5 steps");
+    assert.strictEqual(steps.length, 4, "Accessory wizard must have exactly 4 steps");
 
     const expectedSequence = [
       { key: "basic", label: "Basic Info", number: 1 },
-      { key: "strategy", label: "Visualization", number: 2 },
-      { key: "components", label: "Components", number: 3 },
-      { key: "validation", label: "Validation", number: 4 },
-      { key: "review", label: "Review & Publish", number: 5 },
+      { key: "components", label: "Components", number: 2 },
+      { key: "validation", label: "Validation", number: 3 },
+      { key: "review", label: "Review & Publish", number: 4 },
     ];
 
     assert.deepStrictEqual(steps, expectedSequence);
@@ -181,28 +184,33 @@ describe("IMP-MS74: Admin Accessory Product Role and 5-Step Authoring Workflow",
     );
   });
 
-  // QAD-TC89.6: Step 1 save advances directly to Visualization (Step 2)
-  it("QAD-TC89.6: Step 1 save advances directly to Visualization (Step 2)", () => {
+  // QAD-TC89.6: Step 1 save advances directly to Components (Step 2)
+  it("QAD-TC89.6: Step 1 save advances directly to Components (Step 2)", () => {
     const nextStep = getNextStepKey("basic", false, true);
-    assert.strictEqual(nextStep, "strategy", "Step 1 basic must advance to strategy (Step 2)");
+    assert.strictEqual(nextStep, "components", "Step 1 basic must advance to components (Step 2)");
   });
 
-  // QAD-TC89.7: Step 2 Visualization advances to Components (Step 3)
-  it("QAD-TC89.7: Step 2 Visualization advances to Components (Step 3)", () => {
-    const nextStep = getNextStepKey("strategy", false, true);
-    assert.strictEqual(nextStep, "components", "Step 2 strategy must advance to components (Step 3)");
+  // QAD-TC89.7: Visualization step is omitted and redirects to Components
+  it("QAD-TC89.7: Visualization step is omitted and redirects to Components", () => {
+    const stepKeys = ACCESSORY_PRODUCT_STEPS.map((s) => s.key);
+    assert.ok(!stepKeys.includes("strategy"), "Visualization step must be omitted for accessories");
+    assert.strictEqual(
+      resolveWizardStep(PRODUCT_ID, "strategy", false, true),
+      "components",
+      "Navigating to strategy redirects to components"
+    );
   });
 
-  // QAD-TC89.8: Step 3 Components advances to Validation (Step 4)
-  it("QAD-TC89.8: Step 3 Components advances to Validation (Step 4)", () => {
+  // QAD-TC89.8: Step 2 Components advances to Validation (Step 3)
+  it("QAD-TC89.8: Step 2 Components advances to Validation (Step 3)", () => {
     const nextStep = getNextStepKey("components", false, true);
-    assert.strictEqual(nextStep, "validation", "Step 3 components must advance directly to validation (Step 4)");
+    assert.strictEqual(nextStep, "validation", "Step 2 components must advance directly to validation (Step 3)");
   });
 
-  // QAD-TC89.9: Step 4 Validation advances to Review & Publish (Step 5)
-  it("QAD-TC89.9: Step 4 Validation advances to Review & Publish (Step 5)", () => {
+  // QAD-TC89.9: Step 3 Validation advances to Review & Publish (Step 4)
+  it("QAD-TC89.9: Step 3 Validation advances to Review & Publish (Step 4)", () => {
     const nextStep = getNextStepKey("validation", false, true);
-    assert.strictEqual(nextStep, "review", "Step 4 validation must advance to review (Step 5)");
+    assert.strictEqual(nextStep, "review", "Step 3 validation must advance to review (Step 4)");
 
     // Review is the terminal step
     assert.strictEqual(getNextStepKey("review", false, true), "review", "Step 5 review is terminal");

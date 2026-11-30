@@ -1708,6 +1708,9 @@ describe("IMP-MS78: Hardware Accessory Bilateral Handing Mesh Mirroring", () => 
             parentProductId: "prod_window_host",
             addonProductId: "prod_screen_addon",
             addonType: "screen",
+            // Hatches render only when an operator alignment target is selected
+            // (IMP-MS80 explicit hatch targeting), so target the host frame.
+            hatchTargetComponentKeys: ["screen_frame"],
             components: [
               {
                 componentId: "comp_addon_frame",
