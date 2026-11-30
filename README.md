@@ -81,6 +81,22 @@ Health check: [http://localhost:8000/health](http://localhost:8000/health).
 
 ---
 
+## Running the Tests
+
+| Command | Layer | What it does |
+|---|---|---|
+| `npm test` | Unit | Runs the unit suites with the Node.js test runner (`tsx --test`) |
+| `npm run test:vitest` | Unit | Runs the same unit suites with Vitest |
+| `npm run test:coverage` | Unit | Runs Vitest with v8 statement coverage; the HTML report is written to `coverage/` |
+| `npm run test:e2e:install` | End-to-end | One-time download of the Chromium browser used by Playwright |
+| `npm run test:e2e` | End-to-end | Starts the app on port 3100 and runs the Playwright suites in `tests/e2e/` on desktop and mobile Chromium |
+
+The unit suites import from `node:test`. Vitest maps that import to `tests/vitest/nodeTestShim.ts`, so each suite runs unchanged under both runners.
+
+The end-to-end suites read Supabase settings from `.env.local`, the same as `npm run dev`. Catalog journeys skip automatically when the configured Supabase project has no active products. To test an already running deployment instead of a local server, set `E2E_BASE_URL`, for example `E2E_BASE_URL=https://staging.example.com npm run test:e2e`. The HTML report is written to `playwright-report/`.
+
+---
+
 ## Project Structure
 
 ```
